@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { AdminDialog, ConfirmDialog, DialogCancel } from "@/components/admin-dialog";
 import { Empty, Notice, Panel, useRefreshAdmin } from "@/components/admin-ui";
 import type { Product } from "@/components/catalog-fields";
 import { MediaPreview } from "@/components/media-preview";
@@ -14,16 +15,27 @@ export function ProductImages({ product }: { product: Product }) {
   const saved = product.images.map(({ mediaAssetId, altText }) => ({ mediaAssetId, altText }));
   const [draft, setDraft] = useState<Gallery | null>(null);
   const [removed, setRemoved] = useState<string[]>([]);
+  const [uploaded, setUploaded] = useState<string[]>([]);
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const images = draft ?? saved;
   const editable = product.status !== "ARCHIVED";
 
   const upload = useMutation({
     mutationFn: uploadMedia,
-    onSuccess: ({ data }) => setDraft([...images, { mediaAssetId: data.id, altText: "" }]),
+    onSuccess: ({ data }) => {
+      setUploaded((current) => [...current, data.id]);
+      setDraft([...images, { mediaAssetId: data.id, altText: "" }]);
+    },
   });
   const save = useMutation({
     mutationFn: (items: Gallery) => adminWrite("patch", "/api/v1/admin/products/{id}/images", { images: items }, product.id),
-    onSuccess: async () => { await refresh(); setDraft(null); },
+    onSuccess: async ({ data }) => {
+      const attached = new Set(data.images.map((image) => image.mediaAssetId));
+      setUploaded((current) => current.filter((id) => !attached.has(id)));
+      await refresh();
+      setDraft(null);
+    },
   });
   const remove = useMutation({
     mutationFn: (id: string) => adminDelete("/api/v1/admin/media/{id}", id),
@@ -31,6 +43,13 @@ export function ProductImages({ product }: { product: Product }) {
   });
   const busy = upload.isPending || save.isPending || remove.isPending;
   const detached = removed.filter((id) => !saved.some((image) => image.mediaAssetId === id));
+
+  function close() {
+    setRemoved((current) => [...new Set([...current, ...uploaded])]);
+    setUploaded([]);
+    setDraft(null);
+    setEditing(false);
+  }
 
   function move(index: number, direction: number) {
     const target = index + direction;
@@ -42,6 +61,15 @@ export function ProductImages({ product }: { product: Product }) {
 
   return (
     <Panel title="Images du produit">
+      {saved.length ? <ul className="flex flex-wrap gap-3">
+        {saved.map((image, index) => <li key={image.mediaAssetId}>
+          <MediaPreview id={image.mediaAssetId} alt={image.altText} size={88} />
+          {index === 0 && <span className="muted">Couverture</span>}
+        </li>)}
+      </ul> : <Empty>Aucune image liée.</Empty>}
+      {editable && <button className="button button-outline mt-3" type="button"
+        onClick={() => setEditing(true)}>Gérer les images</button>}
+      {editing && editable && <AdminDialog title="Gérer les images" onClose={close} busy={busy} wide>
       <form className="management-form" onSubmit={(event) => {
         event.preventDefault();
         save.mutate(images.map((image) => ({ ...image, altText: image.altText.trim() })));
@@ -78,15 +106,18 @@ export function ProductImages({ product }: { product: Product }) {
                   if (file) upload.mutate(file);
                   event.currentTarget.value = "";
                 }} /></label>}
-              <button type="submit" className="button button-primary" disabled={!draft || images.some((image) => !image.altText.trim())}>
-                {save.isPending ? "Enregistrement…" : "Enregistrer les images"}
-              </button>
+              <div className="dialog-actions">
+                <DialogCancel>{draft ? "Annuler" : "Fermer"}</DialogCancel>
+                <button type="submit" className="button button-primary" disabled={!draft || images.some((image) => !image.altText.trim())}>
+                  {save.isPending ? "Enregistrement…" : "Enregistrer les images"}
+                </button>
+              </div>
             </>
           )}
         </fieldset>
       </form>
       {upload.isPending && <p className="muted mt-3" role="status">Import de l’image en cours…</p>}
-      <Notice error={upload.error ?? save.error ?? remove.error}
+      <Notice error={upload.error ?? save.error}
         success={save.isSuccess && !draft ? "Images enregistrées." : undefined} />
       {!!detached.length && (
         <div className="management-stack mt-4">
@@ -95,13 +126,17 @@ export function ProductImages({ product }: { product: Product }) {
             <div key={id} className="action-row">
               <MediaPreview id={id} size={44} />
               <button type="button" className="button button-danger" disabled={busy}
-                onClick={() => { if (window.confirm("Supprimer définitivement ce fichier détaché ?")) remove.mutate(id); }}>
+                onClick={() => setDeleting(id)}>
                 Supprimer le fichier
               </button>
             </div>
           ))}
         </div>
       )}
+      {deleting && <ConfirmDialog title="Supprimer le fichier détaché"
+        description="Ce fichier sera supprimé définitivement." action="Supprimer" destructive
+        onClose={() => setDeleting(null)} onConfirm={() => remove.mutateAsync(deleting)} />}
+      </AdminDialog>}
     </Panel>
   );
 }

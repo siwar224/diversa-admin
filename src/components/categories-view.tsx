@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { AdminDialog, ConfirmDialog } from "@/components/admin-dialog";
+import { AdminDialog, ConfirmDialog, DialogCancel } from "@/components/admin-dialog";
 import { Empty, FilterBar, Notice, PageHeading, Pagination, Panel, QueryView, Table, useRefreshAdmin } from "@/components/admin-ui";
 import { MediaPreview } from "@/components/media-preview";
 import { adminDelete, adminGet, adminWrite, uploadMedia, type AdminBody, type AdminResponse, type Filters } from "@/lib/api/admin";
@@ -65,11 +65,11 @@ function CategoryEditor({ category, onClose }: { category?: Category; onClose: (
     mutationFn: (body: CategoryInput) => category
       ? adminWrite("patch", "/api/v1/admin/categories/{id}", body, category.id)
       : adminWrite("post", "/api/v1/admin/categories", body),
-    onSuccess: async () => { await refresh(); onClose(); },
+    onSuccess: refresh,
   });
   const remove = useMutation({
     mutationFn: (id: string) => adminDelete("/api/v1/admin/categories/{id}", id),
-    onSuccess: async () => { await refresh(); onClose(); },
+    onSuccess: refresh,
   });
   const upload = useMutation({ mutationFn: uploadMedia, onSuccess: ({ data }) => setCover(data.id) });
   const staged = cover && cover !== category?.imageId ? cover : null;
@@ -90,7 +90,8 @@ function CategoryEditor({ category, onClose }: { category?: Category; onClose: (
   }
 
   return (
-    <AdminDialog title={category ? `Modifier ${category.name}` : "Nouvelle catégorie"} onClose={onClose} busy={busy}>
+    <AdminDialog title={category ? `Modifier ${category.name}` : "Nouvelle catégorie"}
+      onClose={onClose} busy={busy} closeRequested={save.isSuccess || remove.isSuccess}>
       <form className="management-form" onSubmit={submit}>
         <fieldset disabled={busy}>
           <div className="form-grid">
@@ -118,7 +119,7 @@ function CategoryEditor({ category, onClose }: { category?: Category; onClose: (
             }}>{staged ? "Supprimer le fichier importé" : "Retirer la couverture"}</button>}
           </div>
           <div className="dialog-actions">
-            <button className="button button-outline" type="button" onClick={onClose}>Annuler</button>
+            <DialogCancel />
             <button className="button button-primary" type="submit">
               {save.isPending ? "Enregistrement…" : "Enregistrer"}
             </button>

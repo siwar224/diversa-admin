@@ -3,9 +3,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
-import { AdminDialog, ConfirmDialog } from "@/components/admin-dialog";
+import { AdminDialog, ConfirmDialog, DialogCancel } from "@/components/admin-dialog";
 import { Notice, PageHeading, Panel, QueryView, Table, useRefreshAdmin } from "@/components/admin-ui";
-import { CategoryField, readVariant, VariantFields, type Product, type Variant } from "@/components/catalog-fields";
+import { CategoryField, readVariant, VariantFields, VariantGuide, type Product, type Variant } from "@/components/catalog-fields";
 import { ProductImages } from "@/components/product-images";
 import { adminGet, adminWrite, type AdminBody } from "@/lib/api/admin";
 import { formText, label, money } from "@/lib/admin-format";
@@ -25,7 +25,7 @@ export function ProductDetailView({ id }: { id: string }) {
         <>
           <PageHeading title={data.name} detail={label(data.status)}
             action={<Link className="button button-outline" href="/produits">Retour aux produits</Link>} />
-          {data.status !== "ARCHIVED" && <ProductActions product={data} onEdit={() => setEditing(true)} />}
+          <ProductActions product={data} onEdit={() => setEditing(true)} />
           <Panel title="Fiche produit">
             <dl className="summary-list">
               <div><dt>Identifiant URL</dt><dd>{data.slug}</dd></div>
@@ -51,15 +51,16 @@ function ProductActions({ product, onEdit }: { product: Product; onEdit: () => v
       : adminWrite("post", "/api/v1/admin/products/{id}/archive", {}, product.id),
     onSuccess: refresh,
   });
+  if (product.status === "ARCHIVED" && !action && !change.isSuccess) return null;
   return (
     <Panel>
-      <div className="action-row">
+      {product.status !== "ARCHIVED" && <div className="action-row">
         <button className="button button-outline" type="button" onClick={onEdit}>Modifier le produit</button>
         {product.status === "DRAFT" && <button className="button button-primary" type="button"
           onClick={() => setAction("publish")}>Publier</button>}
         <button className="button button-outline" type="button" disabled={change.isPending}
           onClick={() => setAction("archive")}>Archiver</button>
-      </div>
+      </div>}
       <Notice success={change.isSuccess ? "Statut mis à jour." : undefined} />
       {action && <ConfirmDialog title={action === "publish" ? "Publier le produit" : "Archiver le produit"}
         description={action === "publish" ? `Rendre « ${product.name} » visible dans le catalogue ?`
@@ -81,11 +82,11 @@ export function ProductFormDialog({ product, onCreated, onClose }: {
   const nextVariant = useRef(1);
   const create = useMutation({
     mutationFn: (body: CreateProduct) => adminWrite("post", "/api/v1/admin/products", body),
-    onSuccess: async ({ data }) => { await refresh(); onCreated?.(data.id); onClose(); },
+    onSuccess: async ({ data }) => { await refresh(); onCreated?.(data.id); },
   });
   const edit = useMutation({
     mutationFn: (body: EditProduct) => adminWrite("patch", "/api/v1/admin/products/{id}", body, product?.id),
-    onSuccess: async () => { await refresh(); onClose(); },
+    onSuccess: refresh,
   });
   const archived = product?.status === "ARCHIVED";
 
@@ -111,7 +112,7 @@ export function ProductFormDialog({ product, onCreated, onClose }: {
 
   return (
     <AdminDialog title={product ? `Modifier ${product.name}` : "Nouveau produit"}
-      busy={create.isPending || edit.isPending} onClose={onClose} wide>
+      busy={create.isPending || edit.isPending} onClose={onClose} closeRequested={create.isSuccess || edit.isSuccess} wide>
       <form className="management-form" onSubmit={submit}>
         <fieldset disabled={archived || create.isPending || edit.isPending}>
           <div className="form-grid">
@@ -127,6 +128,7 @@ export function ProductFormDialog({ product, onCreated, onClose }: {
           {!product && (
             <>
               <p className="muted">Le produit sera enregistré en brouillon. Ajoutez ses images avant de le publier.</p>
+              <VariantGuide />
               {variants.map((key, index) => <fieldset key={key} className="variant-fields">
                 <legend>Variante {index + 1}</legend>
                 <VariantFields suffix={String(key)} />
@@ -141,7 +143,7 @@ export function ProductFormDialog({ product, onCreated, onClose }: {
             </>
           )}
           <div className="dialog-actions">
-            <button className="button button-outline" type="button" onClick={onClose}>Annuler</button>
+            <DialogCancel />
             {!archived && <button className="button button-primary" type="submit">
               {create.isPending || edit.isPending ? "Enregistrement…" : product ? "Enregistrer" : "Créer le brouillon"}
             </button>}
@@ -160,6 +162,9 @@ function VariantManager({ product }: { product: Product }) {
 
   return (
     <Panel title="Variantes et stock">
+      <p className="muted mb-4">
+        Gérer une variante par combinaison d’options. Le prix et le stock sont suivis par SKU.
+      </p>
       <Table label="Variantes du produit" headings={["SKU", "Options", "Prix", "Stock", "Actions"]}>
         {product.variants.map((variant) => (
           <tr key={variant.id}>
@@ -194,11 +199,12 @@ function VariantEditor({ productId, variant, onClose }: { productId: string; var
     mutationFn: (body: ReturnType<typeof readVariant>) => variant
       ? adminWrite("patch", "/api/v1/admin/variants/{id}", body, variant.id)
       : adminWrite("post", "/api/v1/admin/products/{id}/variants", body, productId),
-    onSuccess: async () => { await refresh(); onClose(); },
+    onSuccess: refresh,
   });
   return (
     <AdminDialog title={variant ? `Modifier ${variant.sku}` : "Nouvelle variante"}
-      onClose={onClose} busy={save.isPending}>
+      onClose={onClose} busy={save.isPending} closeRequested={save.isSuccess}>
+    <VariantGuide />
     <form className="management-form" onSubmit={(event) => {
       event.preventDefault();
       setValidation("");
@@ -211,7 +217,7 @@ function VariantEditor({ productId, variant, onClose }: { productId: string; var
       <fieldset disabled={save.isPending}>
         <VariantFields variant={variant} />
         <div className="dialog-actions">
-          <button className="button button-outline" type="button" onClick={onClose}>Annuler</button>
+          <DialogCancel />
           <button className="button button-primary" type="submit">{save.isPending ? "Enregistrement…" : "Enregistrer"}</button>
         </div>
       </fieldset>

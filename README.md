@@ -23,6 +23,8 @@ Le contrat API est épinglé dans [contracts/openapi.json](contracts/openapi.jso
 
 Dans Produits, créer un brouillon avec une catégorie et une variante. Ajouter les images et leurs textes alternatifs, puis publier. La première image enregistrée sert de couverture. Les ajustements de stock se font par SKU avec un motif. Les états et montants des commandes concernent la simulation. Les filtres de dates du tableau de bord, des commandes et du journal utilisent UTC.
 
+Les formulaires d’ajout et de modification, les imports et les confirmations s’ouvrent dans des fenêtres modales. Utiliser le bouton de fermeture ou Échap pour revenir à la page.
+
 ## Vérifications locales
 
 ```sh

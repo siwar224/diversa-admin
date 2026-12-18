@@ -5,7 +5,8 @@ import { X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Notice } from "@/components/admin-ui";
 
-export function AdminDialog({ title, description, children, onClose, busy = false, wide = false, elevated = false }: {
+export function AdminDialog({ title, description, children, onClose, busy = false, wide = false,
+  elevated = false, closeRequested = false }: {
   title: string;
   description?: string;
   children: ReactNode;
@@ -13,11 +14,14 @@ export function AdminDialog({ title, description, children, onClose, busy = fals
   busy?: boolean;
   wide?: boolean;
   elevated?: boolean;
+  closeRequested?: boolean;
 }) {
   const opener = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const [dismissed, setDismissed] = useState(false);
+  const open = !dismissed && !closeRequested;
   return (
-    <Dialog.Root open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
+    <Dialog.Root open={open} onOpenChange={(next) => { if (!next && !busy) setDismissed(true); }}>
       <Dialog.Portal>
         <Dialog.Overlay className={`admin-dialog-overlay${elevated ? " admin-dialog-overlay-confirm" : ""}`} />
         <Dialog.Content
@@ -31,10 +35,12 @@ export function AdminDialog({ title, description, children, onClose, busy = fals
             heading.current?.focus();
           }}
           onCloseAutoFocus={(event) => {
+            if (open) return;
             if (opener.current?.isConnected) {
               event.preventDefault();
               opener.current.focus();
             }
+            onClose();
           }}
         >
           <header className="admin-dialog-heading">
@@ -53,6 +59,10 @@ export function AdminDialog({ title, description, children, onClose, busy = fals
   );
 }
 
+export function DialogCancel({ children = "Annuler", disabled }: { children?: ReactNode; disabled?: boolean }) {
+  return <Dialog.Close type="button" className="button button-outline" disabled={disabled}>{children}</Dialog.Close>;
+}
+
 export function ConfirmDialog({ title, description, action, onClose, onConfirm, destructive = false }: {
   title: string;
   description: string;
@@ -62,6 +72,7 @@ export function ConfirmDialog({ title, description, action, onClose, onConfirm, 
   destructive?: boolean;
 }) {
   const [pending, setPending] = useState(false);
+  const [completed, setCompleted] = useState(false);
   const [error, setError] = useState<unknown>();
 
   async function confirm() {
@@ -69,7 +80,7 @@ export function ConfirmDialog({ title, description, action, onClose, onConfirm, 
     setError(undefined);
     try {
       await onConfirm();
-      onClose();
+      setCompleted(true);
     } catch (failure) {
       setError(failure);
       setPending(false);
@@ -77,10 +88,11 @@ export function ConfirmDialog({ title, description, action, onClose, onConfirm, 
   }
 
   return (
-    <AdminDialog title={title} description={description} onClose={onClose} busy={pending} elevated>
+    <AdminDialog title={title} description={description} onClose={onClose} busy={pending}
+      closeRequested={completed} elevated>
       <Notice error={error} />
       <div className="dialog-actions">
-        <button className="button button-outline" type="button" onClick={onClose} disabled={pending}>Annuler</button>
+        <DialogCancel disabled={pending} />
         <button className={`button ${destructive ? "button-danger" : "button-primary"}`} type="button"
           onClick={() => void confirm()} disabled={pending}>
           {pending ? "Traitement…" : action}

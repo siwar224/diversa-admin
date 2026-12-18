@@ -2,17 +2,24 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ConfirmDialog } from "@/components/admin-dialog";
 import { Empty, FilterBar, Notice, PageHeading, Pagination, Panel, QueryView, Table, useRefreshAdmin } from "@/components/admin-ui";
-import { CategoryField } from "@/components/catalog-fields";
+import { CategoryField, type Product } from "@/components/catalog-fields";
 import { MediaPreview } from "@/components/media-preview";
+import { ProductFormDialog } from "@/components/product-editor";
 import { adminGet, adminWrite, type Filters } from "@/lib/api/admin";
 import { label, money } from "@/lib/admin-format";
 
-export function ProductsView() {
+export function ProductsView({ startCreating = false }: { startCreating?: boolean }) {
+  const router = useRouter();
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<Filters>({});
   const [filterReset, setFilterReset] = useState(0);
+  const [editor, setEditor] = useState<Product | "new" | null>(startCreating ? "new" : null);
+  const [archiving, setArchiving] = useState<Product | null>(null);
+  const [created, setCreated] = useState<string | null>(null);
   const refresh = useRefreshAdmin();
   const archive = useMutation({
     mutationFn: (id: string) => adminWrite("post", "/api/v1/admin/products/{id}/archive", {}, id),
@@ -25,7 +32,23 @@ export function ProductsView() {
 
   return (
     <div className="management-stack">
-      <PageHeading title="Produits" action={<Link className="button button-primary" href="/produits/nouveau">Nouveau produit</Link>} />
+      <PageHeading title="Produits" action={<button className="button button-primary" type="button"
+        onClick={() => setEditor("new")}>Nouveau produit</button>} />
+      {editor && <ProductFormDialog key={editor === "new" ? "new" : editor.id}
+        product={editor === "new" ? undefined : editor}
+        onCreated={(id) => { setCreated(id); setPage(1); }}
+        onClose={() => {
+          setEditor(null);
+          if (startCreating) router.replace("/produits", { scroll: false });
+        }} />}
+      {archiving && <ConfirmDialog title="Archiver le produit"
+        description={`Retirer « ${archiving.name} » du catalogue ?`}
+        action="Archiver" destructive onClose={() => setArchiving(null)}
+        onConfirm={() => archive.mutateAsync(archiving.id)} />}
+      {created && <Panel><div className="action-row" role="status">
+        <span>Brouillon créé.</span>
+        <Link className="button button-outline" href={`/produits/${created}/modifier`}>Ouvrir la fiche</Link>
+      </div></Panel>}
       <FilterBar onApply={(value) => {
         if (!Object.keys(value).length) setFilterReset((count) => count + 1);
         setFilters(value);
@@ -39,7 +62,7 @@ export function ProductsView() {
       </FilterBar>
       <QueryView query={query}>{({ data, meta }) => (
         <Panel>
-          <Notice error={archive.error} success={archive.isSuccess ? "Produit archivé." : undefined} />
+          <Notice success={archive.isSuccess ? "Produit archivé." : undefined} />
           {data.length ? (
             <Table label="Produits" headings={["Produit", "SKU", "Prix", "Stock actif", "Statut", "Actions"]}>
               {data.map((product) => {
@@ -58,12 +81,12 @@ export function ProductsView() {
                     <td>{!prices.length ? "—" : low === high ? money(low) : `${money(low)} à ${money(high)}`}</td>
                     <td>{active.reduce((sum, item) => sum + item.stockQuantity, 0)}</td>
                     <td>{label(product.status)}</td>
-                    <td>{product.status !== "ARCHIVED" ? <button type="button" className="button button-outline"
-                      disabled={archive.isPending} aria-label={`Archiver ${product.name}`} onClick={() => {
-                        if (window.confirm(`Archiver « ${product.name} » ? Le produit sera retiré du catalogue.`)) {
-                          archive.mutate(product.id);
-                        }
-                      }}>Archiver</button> : <span className="muted">Archivé</span>}</td>
+                    <td>{product.status !== "ARCHIVED" ? <div className="action-row">
+                      <button type="button" className="button button-outline" aria-label={`Modifier ${product.name}`}
+                        onClick={() => setEditor(product)}>Modifier</button>
+                      <button type="button" className="button button-outline" aria-label={`Archiver ${product.name}`}
+                        onClick={() => setArchiving(product)}>Archiver</button>
+                    </div> : <span className="muted">Archivé</span>}</td>
                   </tr>
                 );
               })}

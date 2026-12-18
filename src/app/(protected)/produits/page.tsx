@@ -3,7 +3,8 @@ import { verifyOwner } from "@/lib/api/owner";
 
 export const metadata = { title: "Produits" };
 
-export default async function ProductsPage() {
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ ajouter?: string }> }) {
   await verifyOwner();
-  return <ProductsView />;
+  const startCreating = (await searchParams).ajouter === "1";
+  return <ProductsView key={startCreating ? "creation" : "list"} startCreating={startCreating} />;
 }

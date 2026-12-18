@@ -1,13 +1,36 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { Info } from "lucide-react";
+import { useId, useState } from "react";
 import { adminGet, type AdminBody, type AdminResponse } from "@/lib/api/admin";
 import { formText } from "@/lib/admin-format";
 
 export type Product = AdminResponse<"/api/v1/admin/products/{id}">["data"];
 export type Variant = Product["variants"][number];
 type VariantInput = AdminBody<"/api/v1/admin/products/{id}/variants", "post">;
+
+export function VariantGuide() {
+  const titleId = useId();
+  return (
+    <aside className="variant-guide" aria-labelledby={titleId}>
+      <span className="variant-guide-icon"><Info size={17} aria-hidden="true" /></span>
+      <div className="min-w-0">
+        <p className="variant-guide-title" id={titleId}>Variantes et références</p>
+        <dl>
+          <div>
+            <dt>Variante</dt>
+            <dd>Une combinaison d’options, comme un modèle et une couleur. Chaque variante a son prix et son stock.</dd>
+          </div>
+          <div>
+            <dt>SKU</dt>
+            <dd>La référence unique qui identifie la variante dans le stock.</dd>
+          </div>
+        </dl>
+      </div>
+    </aside>
+  );
+}
 
 export function CategoryField({ initial = "", required = false }: { initial?: string; required?: boolean }) {
   const [search, setSearch] = useState("");
@@ -73,6 +96,7 @@ export function readVariant(data: FormData, suffix = ""): VariantInput {
 }
 
 export function VariantFields({ variant, suffix = "" }: { variant?: Variant; suffix?: string }) {
+  const helpId = useId();
   const price = variant === undefined ? undefined
     : `${Math.floor(variant.priceMillimes / 1000)},${String(variant.priceMillimes % 1000).padStart(3, "0")}`;
   const options = Object.entries(variant?.attributes ?? {})
@@ -82,14 +106,33 @@ export function VariantFields({ variant, suffix = "" }: { variant?: Variant; suf
   return (
     <>
       <div className="form-grid">
-        <label>SKU<input name={`sku${suffix}`} required maxLength={64} pattern="[a-zA-Z0-9._\-]+"
-          defaultValue={variant?.sku} /></label>
+        <div className="min-w-0">
+          <label>SKU (référence de stock)<input name={`sku${suffix}`} required maxLength={64}
+            pattern="[a-zA-Z0-9._\-]+" defaultValue={variant?.sku} aria-describedby={`${helpId}-sku`} /></label>
+          <div className="field-guide" id={`${helpId}-sku`}>
+            <p>Utilisez un code unique, sans espaces.</p>
+            <div className="field-guide-example">
+              <span>Exemple</span><code>COQUE-IP15-NOIR</code>
+            </div>
+          </div>
+        </div>
         <label>Prix (TND)<input name={`price${suffix}`} required inputMode="decimal" maxLength={11}
           defaultValue={price} /></label>
       </div>
-      <label>Options (une par ligne, format Nom: Valeur)
-        <textarea name={`attributes${suffix}`} rows={3} maxLength={650} defaultValue={options} />
-      </label>
+      <div className="w-full">
+        <label>Options de la variante
+          <textarea name={`attributes${suffix}`} rows={3} maxLength={650} defaultValue={options}
+            aria-describedby={`${helpId}-options`} />
+        </label>
+        <div className="field-guide" id={`${helpId}-options`}>
+          <p>Saisissez une option par ligne. Gardez les mêmes noms d’options pour les variantes actives.</p>
+          <div className="field-guide-example">
+            <span>Exemple</span>
+            <code>Modèle: iPhone 15<br />Couleur: Noir</code>
+          </div>
+          <p>Pour une variante standard, laissez ce champ vide.</p>
+        </div>
+      </div>
       <label className="check-field"><input name={`active${suffix}`} type="checkbox"
         defaultChecked={variant?.isActive ?? true} /> Variante active</label>
     </>
