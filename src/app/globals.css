@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #162c3a;
+  --color-primary: #165d64;
+  --color-nav-active: #30545e;
+  --color-canvas: #f4f6f9;
+  --color-surface: #fff;
+  --color-line: #dce3e9;
+  --color-muted: #647482;
+  --font-sans: system-ui, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  body { @apply min-w-0 bg-canvas font-sans text-navy antialiased; }
+  h1 { @apply text-3xl font-bold tracking-tight sm:text-4xl; }
+  h2 { @apply text-base font-semibold; }
+  :focus-visible { outline: 2px solid #16828c; outline-offset: 3px; }
+  [tabindex="-1"]:focus { outline-offset: -2px; }
+}
+
+@layer components {
+  .skip-link {
+    @apply fixed start-4 top-3 z-50 -translate-y-24 rounded-md bg-surface px-4 py-3 text-primary focus:translate-y-0;
+  }
+
+  .admin-layout { @apply min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)]; }
+  .sidebar { @apply hidden bg-navy text-white md:block; }
+  .brand { @apply flex items-center gap-3; }
+  .brand-mark {
+    @apply grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-lg font-bold text-white;
+  }
+  .brand-name { @apply text-sm font-bold tracking-[0.16em]; }
+  .brand-caption { @apply mt-0.5 text-xs opacity-80; }
+  .sidebar > .brand { @apply px-6 py-7; }
+
+  .navigation { @apply px-4 pt-3; }
+  .navigation ul { @apply grid gap-1; }
+  .nav-item { @apply flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm; }
+  .nav-active { @apply bg-nav-active font-semibold text-white; }
+  .nav-item:not(.nav-active) { @apply text-slate-200 hover:bg-nav-active; }
+  .nav-item:focus-visible, .drawer-close:focus-visible { outline-color: #a8e0e4; }
+
+  .workspace { @apply min-w-0; }
+  .topbar {
+    @apply flex min-h-17 items-center justify-between gap-2 border-b border-line bg-surface px-4 md:px-8;
+  }
+  .topbar-label { @apply text-sm font-semibold; }
+  .admin-main { @apply mx-auto max-w-7xl px-4 py-6 sm:px-6 md:px-8 md:py-8 lg:px-10; }
+
+  .button {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold;
+  }
+  .button-outline { @apply border border-line bg-surface text-primary hover:bg-canvas; }
+  .button-primary { @apply bg-primary text-white enabled:hover:bg-[#124d53]; }
+  .button-danger { @apply border border-red-200 text-red-800 enabled:hover:bg-red-50; }
+  .button:disabled { @apply cursor-not-allowed border-line bg-line text-[#485d6c]; }
+  .icon-button { @apply inline-grid size-11 shrink-0 place-items-center rounded-md; }
+  .mobile-menu { @apply -ms-2 text-navy hover:bg-canvas md:hidden; }
+  .drawer-overlay { @apply fixed inset-0 z-30 bg-navy/60; }
+  .drawer {
+    @apply fixed inset-y-0 start-0 z-40 w-[min(19rem,calc(100%-3rem))] overflow-y-auto bg-navy text-white;
+  }
+  .drawer-heading { @apply flex items-center justify-between gap-2 p-4; }
+  .drawer-close { @apply hover:bg-nav-active; }
+
+  .card { @apply rounded-xl border border-line bg-surface; }
+  .muted { @apply text-sm leading-relaxed text-muted; }
+  .section-icon {
+    @apply grid size-10 shrink-0 place-items-center rounded-lg bg-[#e9f3f4] text-primary;
+  }
+  .auth-page { @apply grid min-h-dvh place-items-center px-4 py-8; }
+  .auth-panel { @apply grid w-full max-w-md gap-5; }
+  .auth-card { @apply grid gap-3 p-6 sm:p-8; }
+  .auth-card h1 { @apply text-3xl; }
+  .login-fields { @apply mt-3 grid min-w-0 gap-2; }
+  .login-fields label { @apply text-sm font-semibold; }
+  .login-fields input {
+    @apply mb-2 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm;
+  }
+  .login-fields button { @apply mt-2; }
+  .back-link {
+    @apply inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline;
+  }
+  .state-card { @apply m-4 grid max-w-lg gap-3 p-6 sm:m-8; }
+  .state-card h1 { @apply text-2xl; }
+  .state-card button { @apply w-fit; }
+
+  .management-stack { @apply grid min-w-0 gap-5; }
+  .management-heading { @apply flex flex-wrap items-start justify-between gap-4 pb-2; }
+  .management-card { @apply min-w-0 p-4 sm:p-5; }
+  .management-split { @apply grid gap-5 xl:grid-cols-2; }
+  .metric-grid { @apply grid gap-4 sm:grid-cols-2 xl:grid-cols-4; }
+  .metric-grid strong { @apply block break-words text-2xl font-bold tabular-nums; }
+  .metric-grid h2 { @apply mb-2 text-sm; }
+
+  .filter-bar { @apply flex flex-wrap items-end gap-3; }
+  .filter-bar > label { @apply min-w-32 flex-1; }
+  .filter-bar .category-field { @apply flex flex-wrap gap-3; }
+  .filter-bar label, .management-form label { @apply grid gap-1 text-sm font-semibold; }
+  .filter-bar :is(input, select), .management-form :is(input, select, textarea) {
+    @apply min-h-11 w-full min-w-0 rounded-lg border border-line bg-white px-3 py-2 text-sm font-normal text-navy;
+  }
+  .management-form input[type="checkbox"] { @apply size-5 min-h-0 shrink-0 accent-primary; }
+  .management-form .check-field { @apply flex min-h-11 items-center gap-2; }
+  .management-form, .management-form fieldset { @apply grid min-w-0 justify-items-start gap-4; }
+  .management-form fieldset, .management-form label, .management-form .form-grid,
+  .management-form .category-field { @apply w-full; }
+  .management-form textarea { @apply resize-y; }
+  .form-grid, .management-form .category-field { @apply grid gap-3 sm:grid-cols-2; }
+  .form-error { @apply mt-3 break-words rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900; }
+  .form-success { @apply mt-3 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-primary; }
+  .action-row { @apply flex flex-wrap items-center gap-2; }
+  .dialog-actions { @apply mt-4 flex flex-wrap items-center justify-end gap-2; }
+  .admin-dialog-overlay { @apply fixed inset-0 z-50 bg-navy/55; }
+  .admin-dialog {
+    @apply fixed start-1/2 top-1/2 z-[51] flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)]
+      max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xl;
+  }
+  .admin-dialog-wide { @apply max-w-3xl; }
+  .admin-dialog-overlay-confirm { @apply z-[52]; }
+  .admin-dialog-confirm { @apply z-[53]; }
+  .admin-dialog-heading { @apply flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-3 sm:px-6; }
+  .admin-dialog-heading h2 { @apply pt-2 text-lg; }
+  .admin-dialog-heading button { @apply hover:bg-canvas; }
+  .admin-dialog-body { @apply min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6; }
+  .variant-fields { @apply rounded-lg border border-line p-4; }
+  .variant-fields legend { @apply px-2 text-sm font-semibold; }
+
+  .table-wrap { @apply w-full max-w-full overflow-x-auto; }
+  .table-wrap table { @apply w-full border-collapse text-start text-sm; }
+  .table-wrap :is(th, td) { @apply border-b border-line px-3 py-3 text-start align-middle; }
+  .table-wrap th { @apply whitespace-nowrap bg-canvas font-semibold; }
+  .table-wrap tbody tr:last-child td { @apply border-b-0; }
+  .table-wrap a, .summary-list a { @apply font-semibold text-primary underline underline-offset-4; }
+  .identifier { @apply break-all font-mono text-xs; }
+  .pagination { @apply mt-4 flex flex-wrap items-center justify-end gap-3; }
+  .summary-list { @apply grid divide-y divide-line; }
+  .summary-list > div { @apply flex items-center justify-between gap-4 py-3 text-sm; }
+  .summary-list dd { @apply shrink-0 font-semibold tabular-nums; }
+  .volume-meter { @apply block h-4 w-24 accent-primary sm:w-36; }
+  .volume-meter::-webkit-meter-optimum-value { background: var(--color-primary); }
+  .volume-meter::-moz-meter-bar { background: var(--color-primary); }
+
+  .media-preview { @apply shrink-0 rounded-lg border border-line bg-canvas object-cover; }
+  .image-list { @apply grid w-full divide-y divide-line; }
+  .image-list li { @apply flex flex-wrap items-start gap-3 py-4 sm:flex-nowrap; }
+  .image-details { @apply grid min-w-0 flex-1 gap-2; }
+}
